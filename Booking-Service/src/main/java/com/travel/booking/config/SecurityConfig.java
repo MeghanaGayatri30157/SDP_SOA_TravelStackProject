@@ -67,8 +67,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/bookings")
                     .hasAnyRole("CUSTOMER", "TRAVEL_COMPANY", "ADMIN")
 
-                .requestMatchers(HttpMethod.GET, "/bookings/**")
+                    .requestMatchers(HttpMethod.GET, "/bookings/**")
                     .hasAnyRole("CUSTOMER", "TRAVEL_COMPANY", "ADMIN")
+
+                .requestMatchers(HttpMethod.POST, "/bookings/*/confirm")
+                    .permitAll()
 
                 .anyRequest().authenticated()
             )

@@ -9,7 +9,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.beans.factory.annotation.Value;
 
+import com.travel.booking.dto.LoyaltyResponse;
 import com.travel.booking.entity.Booking;
 import com.travel.booking.service.BookingService;
 import com.travel.booking.service.PackageClient;
@@ -20,6 +22,9 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final PackageClient packageClient;
+    
+    @Value("${internal.api.key}")
+    private String internalApiKey;
 
     public BookingController(BookingService bookingService, PackageClient packageClient) {
         this.bookingService = bookingService;
@@ -104,5 +109,37 @@ public class BookingController {
         }
 
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    }
+    
+    @GetMapping("/loyalty")
+    public ResponseEntity<LoyaltyResponse> getCustomerLoyalty(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String role = jwt.getClaimAsString("role");
+
+        if (!"CUSTOMER".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        String username = jwt.getSubject();
+
+        return ResponseEntity.ok(
+                bookingService.getCustomerLoyalty(username)
+        );
+    }
+    
+    @PostMapping("/{id}/confirm")
+    public ResponseEntity<Booking> confirmBooking(
+            @PathVariable Long id,
+            @RequestHeader("X-INTERNAL-API-KEY") String apiKey,
+            @RequestHeader("X-CUSTOMER-USERNAME") String username) {
+
+        if (!internalApiKey.equals(apiKey)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        return bookingService.confirmBooking(id, username)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 }

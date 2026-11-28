@@ -21,19 +21,22 @@ public class PaymentController {
         this.paymentService = paymentService;
     }
 
-    @PostMapping
-    public ResponseEntity<Payment> createPayment(
-            @RequestBody Payment payment,
-            @AuthenticationPrincipal Jwt jwt) {
 
-        String username = jwt.getSubject();
+@PostMapping
+public ResponseEntity<Payment> createPayment(
+        @RequestBody Payment payment,
+        @AuthenticationPrincipal Jwt jwt) {
 
-        Payment savedPayment =
-                paymentService.createPayment(payment, username);
+    String username = jwt.getSubject();
+    String token = jwt.getTokenValue();
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(savedPayment);
-    }
+    Payment savedPayment =
+            paymentService.createPayment(payment, username, token);
+
+    return ResponseEntity.status(HttpStatus.CREATED)
+            .body(savedPayment);
+}
+
 
     @GetMapping
     public ResponseEntity<List<Payment>> getAllPayments(
@@ -81,5 +84,24 @@ public class PaymentController {
         }
 
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    }
+    
+    @PostMapping("/{id}/process")
+    public ResponseEntity<Payment> processPayment(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String role = jwt.getClaimAsString("role");
+
+        if (!"CUSTOMER".equals(role)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Payment payment = paymentService.processPayment(
+                id,
+                jwt.getSubject()
+        );
+
+        return ResponseEntity.ok(payment);
     }
 }

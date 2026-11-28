@@ -19,4 +19,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     // Find all bookings associated with a particular package
     List<Booking> findByPackageId(Long packageId);
+    
+    long countByCustomerUsernameAndStatus(
+            String customerUsername,
+            String status
+    );
 }

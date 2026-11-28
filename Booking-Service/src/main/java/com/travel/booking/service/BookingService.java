@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import com.travel.booking.service.PackageClient;
 import org.springframework.stereotype.Service;
 
+import com.travel.booking.dto.LoyaltyResponse;
 import com.travel.booking.entity.Booking;
 import com.travel.booking.repository.BookingRepository;
 
@@ -25,6 +26,8 @@ public class BookingService {
     public Booking createBooking(Booking booking, String username) {
         booking.setBookingId(null);
         booking.setCustomerUsername(username);
+        booking.setStatus("PENDING");
+
         return bookingRepository.save(booking);
     }
 
@@ -62,5 +65,49 @@ public class BookingService {
         }
 
         return companyBookings;
+    }
+    
+    public long getSuccessfulBookingCount(String username) {
+        return bookingRepository.countByCustomerUsernameAndStatus(
+                username,
+                "CONFIRMED"
+        );
+    }
+    
+    public LoyaltyResponse getCustomerLoyalty(String username) {
+
+        long count = getSuccessfulBookingCount(username);
+
+        if (count >= 7) {
+            return new LoyaltyResponse(count, "GOLD", 10);
+        } 
+        else if (count >= 3) {
+            return new LoyaltyResponse(count, "SILVER", 5);
+        } 
+        else {
+            return new LoyaltyResponse(count, "BRONZE", 0);
+        }
+    }
+    
+    public Optional<Booking> confirmBooking(
+            Long bookingId, String username) {
+
+        Optional<Booking> booking =
+                bookingRepository.findByBookingIdAndCustomerUsername(
+                        bookingId, username);
+
+        if (booking.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Booking existingBooking = booking.get();
+
+        if (!"PENDING".equals(existingBooking.getStatus())) {
+            return Optional.empty();
+        }
+
+        existingBooking.setStatus("CONFIRMED");
+
+        return Optional.of(bookingRepository.save(existingBooking));
     }
 }
