@@ -1,0 +1,95 @@
+services:
+
+  eureka-server:
+    image: travel-eureka:1.0
+    container_name: travel-eureka
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+
+  auth-service:
+    image: travel-auth:1.0
+    container_name: travel-auth
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/travel_auth_db
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_HOSTNAME: auth-service
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  package-service:
+    image: travel-package:1.0
+    container_name: travel-package
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/travel_package_db
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_HOSTNAME: package-service
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  booking-service:
+    image: travel-booking:1.0
+    container_name: travel-booking
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/travel_booking_db
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_HOSTNAME: booking-service
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      PACKAGE_SERVICE_URL: http://package-service:8081
+    depends_on:
+      - eureka-server
+      - package-service
+    restart: unless-stopped
+
+  payment-service:
+    image: travel-payment:1.0
+    container_name: travel-payment
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/travel_payment_db
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_HOSTNAME: payment-service
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      BOOKING_SERVICE_URL: http://booking-service:8082
+    depends_on:
+      - eureka-server
+      - booking-service
+    restart: unless-stopped
+
+  api-gateway:
+    image: travel-gateway:1.0
+    container_name: travel-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - eureka-server
+      - auth-service
+      - package-service
+      - booking-service
+      - payment-service
+    restart: unless-stopped

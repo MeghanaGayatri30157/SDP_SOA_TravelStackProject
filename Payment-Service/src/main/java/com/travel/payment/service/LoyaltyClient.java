@@ -1,6 +1,7 @@
 
 package com.travel.payment.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -11,9 +12,12 @@ public class LoyaltyClient {
 
     private final RestClient restClient;
 
-    public LoyaltyClient() {
+    public LoyaltyClient(
+            @Value("${BOOKING_SERVICE_URL:http://localhost:8082}")
+            String bookingServiceUrl) {
+
         this.restClient = RestClient.builder()
-                .baseUrl("http://localhost:8082")
+                .baseUrl(bookingServiceUrl)
                 .build();
     }
 

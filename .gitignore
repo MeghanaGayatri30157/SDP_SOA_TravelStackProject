@@ -1,0 +1,24 @@
+
+# Local environment secrets
+.env
+
+# Eclipse IDE files
+.metadata/
+.project
+.classpath
+.settings/
+
+# Maven build output
+**/target/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Terraform local files
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
